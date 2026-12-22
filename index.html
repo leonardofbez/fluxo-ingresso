@@ -45,7 +45,7 @@ dialog{width:min(680px,calc(100vw - 24px));max-height:92dvh;border:0;border-radi
 <dialog id="dForm"><form id="form" novalidate><h2 id="fT"></h2><div class="g">
 <label class="f" id="lF">Fase<select id="f-fase"></select></label><label class="f">Nome<input id="f-nome" autocomplete="off"></label><label>CPF (4 primeiros dígitos)<input id="f-cpf" inputmode="numeric" maxlength="4" autocomplete="off"></label><label>Processo SEI<input id="f-processo" autocomplete="off"></label><label>Cargo<select id="f-cargo"></select></label><label>Lotação<input id="f-unidade" list="d-unidade" autocomplete="off"></label>
 <label>SIAPE (7 dígitos)<input id="f-siape" inputmode="numeric" maxlength="7" autocomplete="off"></label><label>Responsável<select id="f-responsavel"></select></label>
-<label>Data de nomeação<input id="f-dataPortaria" type="date"></label><label>Data da posse<input id="f-posse" type="date"></label><label class="lim">Data limite do exercício<input id="f-limite" type="text" readonly placeholder="Nomeação + 45 dias" style="background:var(--col)"><span id="avl"></span></label><label>Data de exercício<input id="f-entrada" type="date"></label>
+<label>Data de nomeação<input id="f-dataPortaria" type="date"></label><label>Data da posse<input id="f-posse" type="date"></label><label class="lim">Data limite do exercício<input id="f-limite" type="text" readonly placeholder="Posse + 15 ou nomeação + 45 dias" style="background:var(--col)"><span id="avl"></span></label><label>Data de exercício<input id="f-entrada" type="date"></label>
 <label class="f">Vinculação<select id="f-diretoria"></select></label><label class="f">Comentário<textarea id="f-obs" rows="3"></textarea></label></div>
 <details id="mais"><summary>Mais dados</summary><div class="g">
 <label>M. CNEN (00000-0)<input id="f-matricula" maxlength="7" autocomplete="off"></label>
@@ -68,9 +68,9 @@ const YN=[['conta','Criação de conta','Data da criação'],['siapenet','E-mail
 let lista=[];
 let rows=[],edit=null,drag=null,ready=false,tt;
 const br=s=>s?s.split('-').reverse().join('/'):'';
-// Data limite do exercício = nomeação + 45 dias corridos
-const lim=n=>{if(!n)return'';const[a,b,c]=n.split('-').map(Number);return new Date(Date.UTC(a,b-1,c+45)).toISOString().slice(0,10)};
-const resta=r=>{if(!r.dataPortaria||r.entrada||etp(r)>3)return null;const h=new Date();return Math.round((Date.parse(lim(r.dataPortaria))-Date.UTC(h.getFullYear(),h.getMonth(),h.getDate()))/864e5)};
+// Data limite do exercício = posse + 15 dias corridos; sem posse, nomeação + 45 (Lei 8.112/1990, arts. 13 e 15)
+const lim=(n,p)=>{const x=p||n;if(!x)return'';const[a,b,c]=x.split('-').map(Number);return new Date(Date.UTC(a,b-1,c+(p?15:45))).toISOString().slice(0,10)};
+const resta=r=>{if(!(r.dataPortaria||r.posse)||r.entrada||etp(r)>3)return null;const h=new Date();return Math.round((Date.parse(lim(r.dataPortaria,r.posse))-Date.UTC(h.getFullYear(),h.getMonth(),h.getDate()))/864e5)};
 const aviso=r=>{const d=resta(r);return d===null||d>10?'':`<em>${d<0?`Vencida há ${-d} ${d===-1?'dia':'dias'}`:d===0?'Vence hoje':`Vence em ${d} ${d===1?'dia':'dias'}`}</em>`};
 const uni=k=>[...new Set(rows.map(r=>r[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt'));
 const resps=()=>[...new Set([...lista,...uni('responsavel')])].sort((a,b)=>a.localeCompare(b,'pt'));
@@ -100,7 +100,7 @@ $('yn').innerHTML=YN.map(([k,n,d])=>`<div class="yr" role="group" aria-labelledb
 function sync(){YN.forEach(([k])=>{const h=$('f-'+k+'_r');if(!h.value&&$('f-'+k).value)h.value='Sim';$('l-'+k).hidden=h.value!=='Sim';$('yn').querySelectorAll(`[data-k="${k}"]`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===h.value))})}
 $('yn').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,h=$('f-'+k+'_r');h.value=h.value===b.dataset.r?'':b.dataset.r;if(h.value!=='Sim')$('f-'+k).value='';sync();if(h.value==='Sim')$('f-'+k).focus()};
 let ini='';const vals=()=>JSON.stringify(['fase',...F].map(k=>$('f-'+k).value));
-function openForm(r){edit=r?.id||null;$('fT').textContent=r?r.nome:'Novo servidor';$('fE').textContent='';$('mais').open=false;[['cargo',CG,'Escolha'],['diretoria',VC,'Não informado']].forEach(([k,a,z])=>$('f-'+k).innerHTML=`<option value="">${z}</option>`+[...new Set([...a,...(r?.[k]?[r[k]]:[])])].map(x=>`<option>${esc(x)}</option>`).join(''));$('f-responsavel').innerHTML='<option value="">Não informado</option>'+resps().map(x=>`<option>${esc(x)}</option>`).join('');F.forEach(k=>$('f-'+k).value=r?.[k]??'');sync();$('f-limite').value=br(lim(r?.dataPortaria));
+function openForm(r){edit=r?.id||null;$('fT').textContent=r?r.nome:'Novo servidor';$('fE').textContent='';$('mais').open=false;[['cargo',CG,'Escolha'],['diretoria',VC,'Não informado']].forEach(([k,a,z])=>$('f-'+k).innerHTML=`<option value="">${z}</option>`+[...new Set([...a,...(r?.[k]?[r[k]]:[])])].map(x=>`<option>${esc(x)}</option>`).join(''));$('f-responsavel').innerHTML='<option value="">Não informado</option>'+resps().map(x=>`<option>${esc(x)}</option>`).join('');F.forEach(k=>$('f-'+k).value=r?.[k]??'');sync();$('f-limite').value=br(lim(r?.dataPortaria,r?.posse));
 ['unidade'].forEach(k=>$('d-'+k).innerHTML=uni(k).map(x=>`<option value="${esc(x)}">`).join(''));$('bDel').hidden=!r;$('f-fase').value=r?etp(r):0;$('avl').innerHTML=r?aviso(r):'';$('dForm').showModal();ini=vals()}
 $('form').onsubmit=async ev=>{ev.preventDefault();const d={};F.forEach(k=>d[k]=$('f-'+k).value.trim());d.email=d.email.toLowerCase();
 const r=rows.find(x=>x.id===edit),dup=k=>d[k]&&rows.some(x=>x.id!==edit&&x[k]===d[k]);
@@ -118,7 +118,7 @@ if(await save(()=>resp.remove(n))){drawR();toast(`${n} foi removido da lista.`,(
 $('rF').onsubmit=async e=>{e.preventDefault();const n=$('r-novo').value.trim().replace(/\s+/g,' ');const er=!n?'Informe o nome.':resps().some(x=>igual(x,n))?'Já existe responsável com este nome.':'';$('rE').textContent=er;if(er)return;if(await save(()=>resp.inclui(n))){$('r-novo').value='';drawR();$('r-novo').focus()}else $('rE').textContent='Não foi salvo. Verifique sua permissão.'};
 $('bX').onclick=()=>$('dForm').close();
 // Fechar sem salvar: avisa e permite recuperar o que foi digitado
-$('dForm').onclose=()=>{const v=vals(),id=edit;if(v===ini)return;toast('Alterações não salvas foram descartadas.',()=>{openForm(id?by(id):null);JSON.parse(v).forEach((x,i)=>$('f-'+['fase',...F][i]).value=x);$('f-limite').value=br(lim($('f-dataPortaria').value));sync()})};
+$('dForm').onclose=()=>{const v=vals(),id=edit;if(v===ini)return;toast('Alterações não salvas foram descartadas.',()=>{openForm(id?by(id):null);JSON.parse(v).forEach((x,i)=>$('f-'+['fase',...F][i]).value=x);$('f-limite').value=br(lim($('f-dataPortaria').value,$('f-posse').value));sync()})};
 $('bNew').onclick=()=>openForm();Q.forEach(k=>{$('q-'+k).innerHTML='<option value="">Todos</option>';$('q-'+k).onchange=draw});
 $('bLimpa').onclick=()=>{Q.forEach(k=>$('q-'+k).value='');draw();$('q-responsavel').focus()};
 const q=$('quadro'),off=()=>q.querySelectorAll('.over').forEach(x=>x.classList.remove('over')),by=i=>rows.find(r=>r.id===i);
@@ -127,7 +127,7 @@ q.onclick=e=>{const c=e.target.closest('.card');if(c)openForm(by(c.dataset.id))}
 q.ondragstart=e=>{drag=e.target.closest?.('.card')?.dataset.id;e.dataTransfer.setData('text/plain','')};
 q.ondragover=e=>{const c=e.target.closest('.col');if(c&&drag){e.preventDefault();if(!c.classList.contains('over')){off();c.classList.add('over')}}};
 q.ondragend=()=>{drag=null;off()};q.ondrop=e=>{e.preventDefault();const c=e.target.closest('.col'),r=by(drag);drag=null;off();if(c)move(r,+c.dataset.e)};
-$('f-dataPortaria').oninput=e=>$('f-limite').value=br(lim(e.target.value));$('f-siape').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'');$('f-cpf').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);
+$('f-dataPortaria').oninput=$('f-posse').oninput=()=>$('f-limite').value=br(lim($('f-dataPortaria').value,$('f-posse').value));$('f-siape').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'');$('f-cpf').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);
 $('f-matricula').oninput=e=>{const d=e.target.value.replace(/\D/g,'').slice(0,6);e.target.value=d.length>5?d.slice(0,5)+'-'+d[5]:d};
 // ---------- Conexão com o Supabase ----------
 // Chave publicável: pode ficar na página. Quem protege os dados são o login e as regras (RLS) do banco.
