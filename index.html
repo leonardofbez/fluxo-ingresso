@@ -45,8 +45,8 @@ dialog{width:min(680px,calc(100vw - 24px));max-height:92dvh;border:0;border-radi
 <dialog id="dForm"><form id="form" novalidate><h2 id="fT"></h2><div class="g">
 <label class="f" id="lF">Fase<select id="f-fase"></select></label><label class="f">Nome<input id="f-nome" autocomplete="off"></label><label>CPF (4 primeiros dígitos)<input id="f-cpf" inputmode="numeric" maxlength="4" autocomplete="off"></label><label>Processo SEI<input id="f-processo" autocomplete="off"></label><label>Cargo<select id="f-cargo"></select></label><label>Lotação<input id="f-unidade" list="d-unidade" autocomplete="off"></label>
 <label>SIAPE (7 dígitos)<input id="f-siape" inputmode="numeric" maxlength="7" autocomplete="off"></label><label>Responsável<select id="f-responsavel"></select></label>
-<label>Data de nomeação<input id="f-dataPortaria" type="date"></label><label class="lim">Data limite do exercício<input id="f-limite" type="text" readonly placeholder="Nomeação + 45 dias" style="background:var(--col)"><span id="avl"></span></label><label>Data de exercício<input id="f-entrada" type="date"></label>
-<label>Vinculação<select id="f-diretoria"></select></label><label class="f">Comentário<textarea id="f-obs" rows="3"></textarea></label></div>
+<label>Data de nomeação<input id="f-dataPortaria" type="date"></label><label>Data da posse<input id="f-posse" type="date"></label><label class="lim">Data limite do exercício<input id="f-limite" type="text" readonly placeholder="Nomeação + 45 dias" style="background:var(--col)"><span id="avl"></span></label><label>Data de exercício<input id="f-entrada" type="date"></label>
+<label class="f">Vinculação<select id="f-diretoria"></select></label><label class="f">Comentário<textarea id="f-obs" rows="3"></textarea></label></div>
 <details id="mais"><summary>Mais dados</summary><div class="g">
 <label>M. CNEN (00000-0)<input id="f-matricula" maxlength="7" autocomplete="off"></label>
 <label>E-mail<input id="f-email" type="email" autocomplete="off"></label><label>Código da lotação<input id="f-codigo"></label><label>Portaria<input id="f-portaria"></label>
@@ -62,7 +62,7 @@ dialog{width:min(680px,calc(100vw - 24px));max-height:92dvh;border:0;border-radi
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const FS=[['nomeado','Nomeado'],['analise','Em análise/Em processo admissional'],['comissao','Na Comissão'],['aguardando','Aguardando exercício'],['ajustes','Em exercício aguardando ajustes'],['concluido','Concluído'],['desistente','Desistente']],ET=FS.map(f=>f[1]),CG=['Tecnologista','Técnico','Pesquisador','Outra forma de ingresso'],VC=['DIRC','DINS','GAB','COEXC','DIRD'],Q=['responsavel','diretoria'],VZ='(vazio)';
-const F=['nome','cargo','unidade','siape','responsavel','dataPortaria','entrada','diretoria','cpf','matricula','email','codigo','processo','portaria','conta','siapenet','c1','c3','calculo','conta_r','siapenet_r','c1_r','c3_r','calculo_r','obs'];
+const F=['nome','cargo','unidade','siape','responsavel','dataPortaria','posse','entrada','diretoria','cpf','matricula','email','codigo','processo','portaria','conta','siapenet','c1','c3','calculo','conta_r','siapenet_r','c1_r','c3_r','calculo_r','obs'];
 // Controles Sim/Não: <campo>_r guarda a resposta e <campo> guarda a data quando é Sim
 const YN=[['conta','Criação de conta','Data da criação'],['siapenet','E-mail SIAPEnet','Data'],['c1','Matrícula enviada para SECSEC','Data de envio'],['c3','Matrícula enviada aos servidores','Data de envio'],['calculo','Cálculo homologado','Data da homologação']];
 let lista=[];
@@ -134,7 +134,7 @@ $('f-matricula').oninput=e=>{const d=e.target.value.replace(/\D/g,'').slice(0,6)
 const sb=supabase.createClient('https://dyivmjygijnguxaaklrj.supabase.co','sb_publishable_qb52FnZMdBnVhhGsDGFrIw_FC3Y8L62',{auth:{storage:sessionStorage,detectSessionInUrl:false}});
 // Usuário único da equipe: a tela pede só a senha
 const EQUIPE='cggp@ansn.gov.br';
-const COL={nome:'nome',cpf:'cpf_inicio',processo:'processo_sei',cargo:'cargo',unidade:'lotacao',codigo:'codigo_lotacao',siape:'siape',matricula:'matricula_cnen',email:'email',diretoria:'vinculacao',responsavel:'responsavel',fase:'fase',portaria:'portaria',dataPortaria:'data_nomeacao',entrada:'data_exercicio',obs:'comentario'};
+const COL={nome:'nome',cpf:'cpf_inicio',processo:'processo_sei',cargo:'cargo',unidade:'lotacao',codigo:'codigo_lotacao',siape:'siape',matricula:'matricula_cnen',email:'email',diretoria:'vinculacao',responsavel:'responsavel',fase:'fase',portaria:'portaria',dataPortaria:'data_nomeacao',posse:'data_posse',entrada:'data_exercicio',obs:'comentario'};
 const SN={conta:'conta_criada',siapenet:'email_siapenet',c1:'matricula_secsec',c3:'matricula_servidor',calculo:'calculo_homologado'};
 const paraBanco=d=>{const o={};for(const k in COL)if(k in d)o[COL[k]]=d[k]||null;for(const k in SN)if(k+'_r'in d){const s=d[k+'_r'];o[SN[k]]=s==='Sim'?true:s==='Não'?false:null;o[SN[k]+'_em']=s==='Sim'?d[k]||null:null}return o};
 const doBanco=x=>{const d={id:x.id};for(const k in COL)d[k]=x[COL[k]]??'';for(const k in SN){const s=x[SN[k]];d[k+'_r']=s===true?'Sim':s===false?'Não':'';d[k]=x[SN[k]+'_em']??''}return d};
